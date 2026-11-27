@@ -385,6 +385,68 @@ app.post(
 
 app.use(express.json());
 
+// =====================================================
+// RECEIVE PARKING SLOT UPDATES FROM NODEMCU
+// =====================================================
+
+app.post("/parking/update", async (req, res) => {
+    try {
+        // Verify the NodeMCU device secret
+        const deviceSecret = process.env.PARKING_DEVICE_SECRET;
+        const receivedSecret = req.headers["x-device-secret"];
+
+        if (!deviceSecret || receivedSecret !== deviceSecret) {
+            return res.status(401).json({
+                success: false,
+                message: "Device authentication failed."
+            });
+        }
+
+        const slots = req.body.slots;
+
+        // Require exactly six valid sensor values
+        if (
+            !Array.isArray(slots) ||
+            slots.length !== 6 ||
+            !slots.every(value => value === 0 || value === 255)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid parking slot data."
+            });
+        }
+
+        const timestamp = Date.now();
+        const updates = {};
+
+        for (let i = 0; i < 6; i++) {
+            const slotNumber = i + 1;
+
+            updates[`parking/slot${slotNumber}/status`] =
+                slots[i] === 255 ? "OCCUPIED" : "AVAILABLE";
+        }
+
+        updates["parking/lastUpdated"] = timestamp;
+
+        // Update only the six slot statuses and last-updated time
+        await db.ref().update(updates);
+
+        console.log("Parking slots updated:", slots);
+
+        return res.json({
+            success: true,
+            message: "Parking slots updated successfully."
+        });
+
+    } catch (error) {
+        console.error("Parking update error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update parking slots."
+        });
+    }
+});
 
 // =====================================================
 // EMPLOYEE LOGIN
