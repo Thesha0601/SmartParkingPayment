@@ -448,6 +448,58 @@ app.post("/parking/update", async (req, res) => {
     }
 });
 
+
+// =====================================================
+// RECEIVE SMOKE STATUS FROM NODEMCU
+// =====================================================
+
+app.post("/safety/update", async (req, res) => {
+    try {
+        const deviceSecret = process.env.PARKING_DEVICE_SECRET;
+        const receivedSecret = req.headers["x-device-secret"];
+
+        if (!deviceSecret || receivedSecret !== deviceSecret) {
+            return res.status(401).json({
+                success: false,
+                message: "Device authentication failed."
+            });
+        }
+
+        const alertStatus = req.body.alertStatus;
+
+        if (
+            alertStatus !== "NORMAL" &&
+            alertStatus !== "DETECTED"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid smoke status."
+            });
+        }
+
+        await db.ref("safety").update({
+            alertStatus: alertStatus
+        });
+
+        console.log("Smoke status updated:", alertStatus);
+
+        return res.json({
+            success: true,
+            message: "Smoke status updated successfully.",
+            alertStatus: alertStatus
+        });
+
+    } catch (error) {
+        console.error("Smoke update error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update smoke status."
+        });
+    }
+});
+ 
+
 // =====================================================
 // EMPLOYEE LOGIN
 // =====================================================
