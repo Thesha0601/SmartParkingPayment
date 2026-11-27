@@ -429,7 +429,18 @@ app.post("/parking/update", async (req, res) => {
         updates["parking/lastUpdated"] = timestamp;
 
         // Update only the six slot statuses and last-updated time
+        const firebaseStart = Date.now();
+
         await db.ref().update(updates);
+
+        const firebaseTime = Date.now() - firebaseStart;
+
+        console.log("FIREBASE PARKING WRITE TIME:", firebaseTime, "ms");
+        
+
+        console.log("PARKING UPDATE COMPLETED:", new Date().toISOString());
+
+        
 
         console.log("Parking slots updated:", slots);
 
