@@ -488,16 +488,52 @@ app.post("/safety/update", async (req, res) => {
             });
         }
 
-        await db.ref("safety").update({
-            alertStatus: alertStatus
-        });
+        // Check the previous smoke status
+        const previousSnapshot = await db
+            .ref("safety/alertStatus")
+            .once("value");
+
+        const previousStatus = previousSnapshot.val();
+
+        // Prepare Firebase updates
+        const updates = {};
+
+        updates["safety/alertStatus"] = alertStatus;
+
+        let notificationCreated = false;
+
+        // Create a notification only when smoke is
+        // detected for the first time in this incident
+        if (
+            alertStatus === "DETECTED" &&
+            previousStatus !== "DETECTED"
+        ) {
+            const notificationRef = db.ref("notifications").push();
+
+            const timestamp = Date.now();
+
+            updates[`notifications/${notificationRef.key}`] = {
+                employeeUID: EMPLOYEE_UID,
+                type: "SMOKE_DETECTED",
+                message: "Smoke detected in the parking area. Please check immediately.",
+                date: getMalaysiaDate(),
+                timestamp: timestamp
+            };
+
+            notificationCreated = true;
+        }
+
+        // Save the smoke status and notification together
+        await db.ref().update(updates);
 
         console.log("Smoke status updated:", alertStatus);
+        console.log("Smoke notification created:", notificationCreated);
 
         return res.json({
             success: true,
             message: "Smoke status updated successfully.",
-            alertStatus: alertStatus
+            alertStatus: alertStatus,
+            notificationCreated: notificationCreated
         });
 
     } catch (error) {
@@ -509,6 +545,7 @@ app.post("/safety/update", async (req, res) => {
         });
     }
 });
+
  
 
 // =====================================================
