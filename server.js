@@ -464,6 +464,7 @@ app.post("/parking/update", async (req, res) => {
 // RECEIVE SMOKE STATUS FROM NODEMCU
 // =====================================================
 
+
 app.post("/safety/update", async (req, res) => {
     try {
         const deviceSecret = process.env.PARKING_DEVICE_SECRET;
@@ -545,8 +546,6 @@ app.post("/safety/update", async (req, res) => {
         });
     }
 });
-
- 
 
 // =====================================================
 // EMPLOYEE LOGIN
