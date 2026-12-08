@@ -390,6 +390,17 @@ app.use(express.json());
 // =====================================================
 
 app.post("/parking/update", async (req, res) => {
+
+        res.on("finish", () => {
+        console.log("PARKING RESPONSE FINISHED:", res.statusCode);
+    });
+
+    res.on("close", () => {
+        if (!res.writableFinished) {
+            console.log("PARKING RESPONSE CLOSED BEFORE FINISH");
+        }
+    });
+
     try {
         // Verify the NodeMCU device secret
         const deviceSecret = process.env.PARKING_DEVICE_SECRET;
