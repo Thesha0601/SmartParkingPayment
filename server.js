@@ -547,6 +547,91 @@ app.post("/safety/update", async (req, res) => {
     }
 });
 
+
+// =====================================================
+// CHECK EMPLOYEE PERMIT FOR BARRIER GATE
+// =====================================================
+
+app.post("/gate/check", async (req, res) => {
+    try {
+        // Verify NodeMCU device secret
+        const deviceSecret = process.env.PARKING_DEVICE_SECRET;
+        const receivedSecret = req.headers["x-device-secret"];
+
+        if (!deviceSecret || receivedSecret !== deviceSecret) {
+            return res.status(401).json({
+                success: false,
+                allowed: false,
+                reason: "DEVICE_AUTHENTICATION_FAILED"
+            });
+        }
+
+        // Get employee RFID UID
+        const employeeUID = req.body.employeeUID;
+
+        if (
+            typeof employeeUID !== "string" ||
+            !employeeUID.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                allowed: false,
+                reason: "INVALID_EMPLOYEE_ID"
+            });
+        }
+
+        // Read latest employee record from Firebase
+        const employeeSnapshot = await db
+            .ref("employees")
+            .child(employeeUID.trim())
+            .once("value");
+
+        if (!employeeSnapshot.exists()) {
+            return res.json({
+                success: true,
+                allowed: false,
+                reason: "EMPLOYEE_NOT_FOUND"
+            });
+        }
+
+        const employee = employeeSnapshot.val();
+        const today = getMalaysiaDate();
+
+        // Check permit status and expiry date
+        const permitValid =
+            employee.permitStatus === "ACTIVE" &&
+            typeof employee.expiryDate === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(employee.expiryDate) &&
+            employee.expiryDate >= today;
+
+        if (!permitValid) {
+            return res.json({
+                success: true,
+                allowed: false,
+                reason: "PERMIT_EXPIRED"
+            });
+        }
+
+        // Permit is valid
+        return res.json({
+            success: true,
+            allowed: true,
+            permitStatus: employee.permitStatus,
+            expiryDate: employee.expiryDate
+        });
+
+    } catch (error) {
+        console.error("Gate permit check error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            allowed: false,
+            reason: "SERVER_ERROR"
+        });
+    }
+});
+
+
 // =====================================================
 // EMPLOYEE LOGIN
 // =====================================================
