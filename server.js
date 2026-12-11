@@ -31,6 +31,88 @@ const db = getDatabase(firebaseApp);
 const auth = getAuth(firebaseApp);
 const messaging = getMessaging(firebaseApp);
 
+// SEND PUSH NOTIFICATION TO EMPLOYEE
+async function sendEmployeePush(employeeUID, title, body) {
+    try {
+        const tokenSnapshot = await db
+            .ref(`employees/${employeeUID}/fcmToken`)
+            .once("value");
+
+        const token = tokenSnapshot.val();
+
+        if (!token) {
+            console.log("No FCM token found for:", employeeUID);
+            return false;
+        }
+
+        await messaging.send({
+            token: token,
+            notification: {
+                title: title,
+                body: body
+            },
+            android: {
+                priority: "high"
+            }
+        });
+
+        console.log("PUSH NOTIFICATION SENT:", employeeUID);
+        return true;
+
+    } catch (error) {
+        console.error("PUSH NOTIFICATION ERROR:", error.message);
+        return false;
+    }
+}
+
+// CHECK FOR EXPIRED PARKING PERMITS
+async function checkExpiredPermits() {
+    try {
+        const today = getMalaysiaDate();
+
+        const snapshot = await db.ref("employees").once("value");
+        const employees = snapshot.val() || {};
+
+        for (const [employeeUID, employee] of Object.entries(employees)) {
+
+            if (typeof employee.expiryDate !== "string") continue;
+
+            // Normalise dates such as 2026-11-8
+            const parts = employee.expiryDate.split("-");
+
+            if (parts.length !== 3) continue;
+
+            const expiryDate =
+                `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) continue;
+
+            if (expiryDate >= today) continue;
+
+            // Skip if notification was already sent for this expiry
+            if (employee.expiryPushSentFor === expiryDate) continue;
+
+            // Update permit status
+            await db.ref(`employees/${employeeUID}/permitStatus`)
+                .set("EXPIRED");
+
+            const sent = await sendEmployeePush(
+                employeeUID,
+                "Parking Permit Expired",
+                "Your monthly parking permit has expired. Please renew your permit."
+            );
+
+            // Record only successful notifications
+            if (sent) {
+                await db.ref(`employees/${employeeUID}/expiryPushSentFor`)
+                    .set(expiryDate);
+            }
+        }
+
+    } catch (error) {
+        console.error("EXPIRY CHECK ERROR:", error.message);
+    }
+}
 // =====================================================
 // EMPLOYEE PAYMENT SETTINGS
 // =====================================================
@@ -948,6 +1030,14 @@ app.get("/notifications", verifyEmployee, async (req, res) => {
 // =====================================================
 
 const PORT = process.env.PORT || 4242;
+
+// CHECK EXPIRED PERMITS EVERY 1 MINUTE
+setInterval(() => {
+    checkExpiredPermits();
+}, 60 * 1000);
+
+// RUN ONCE WHEN SERVER STARTS
+checkExpiredPermits();
 
 
 app.listen(PORT, async () => 
