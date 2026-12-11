@@ -431,6 +431,15 @@ app.post(
             // One atomic update. Other Firebase paths are untouched.
             await db.ref().update(updates);
 
+            // SEND PAYMENT SUCCESS PUSH NOTIFICATION
+            const paymentPushSent = await sendEmployeePush(
+                EMPLOYEE_UID,
+                "Payment Successful",
+                "Your RM50 monthly parking payment was successful. Your permit is now active."
+            );
+
+            console.log("PAYMENT SUCCESS PUSH SENT:", paymentPushSent);
+            
             // -------------------------------------------------
             // SUCCESS LOG
             // -------------------------------------------------
