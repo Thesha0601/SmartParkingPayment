@@ -4,6 +4,8 @@ const express = require("express");
 const { cert, initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
 const { getAuth } = require("firebase-admin/auth");
+const { getMessaging } = require("firebase-admin/messaging");
+
 const Stripe = require("stripe");
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -27,6 +29,7 @@ const firebaseApp = initializeApp({
 
 const db = getDatabase(firebaseApp);
 const auth = getAuth(firebaseApp);
+const messaging = getMessaging(firebaseApp);
 
 // =====================================================
 // EMPLOYEE PAYMENT SETTINGS
@@ -817,7 +820,41 @@ async function verifyEmployee(req, res, next) {
     }
 }
 
+// =====================================================
+// REGISTER EMPLOYEE FCM TOKEN
+// =====================================================
 
+app.post("/fcm/register", verifyEmployee, async (req, res) => {
+    try {
+        const token = req.body.token;
+
+        if (typeof token !== "string" || !token.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: "FCM token is required."
+            });
+        }
+
+        await db.ref(`employees/${req.employeeUID}/fcmToken`)
+            .set(token.trim());
+
+        console.log("FCM TOKEN REGISTERED FOR EMPLOYEE:",
+            req.employeeUID);
+
+        return res.json({
+            success: true,
+            message: "FCM token registered successfully."
+        });
+
+    } catch (error) {
+        console.error("FCM registration error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to register FCM token."
+        });
+    }
+});
 
 // =====================================================
 // GET PARKING STATUS
