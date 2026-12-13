@@ -431,17 +431,6 @@ app.post(
             // One atomic update. Other Firebase paths are untouched.
             await db.ref().update(updates);
 
-            // SEND SMOKE DETECTED PUSH NOTIFICATION
-            if (notificationCreated) {
-                const smokePushSent = await sendEmployeePush(
-                    EMPLOYEE_UID,
-                    "Smoke Detected",
-                    "WARNING!!! Smoke detected in the parking area."
-                );
-
-                console.log("SMOKE PUSH NOTIFICATION SENT:", smokePushSent);
-            }
-
             // SEND PAYMENT SUCCESS PUSH NOTIFICATION
             const paymentPushSent = await sendEmployeePush(
                 EMPLOYEE_UID,
@@ -642,6 +631,17 @@ app.post("/safety/update", async (req, res) => {
 
         // Save the smoke status and notification together
         await db.ref().update(updates);
+
+        // SEND SMOKE DETECTED PUSH NOTIFICATION
+        if (notificationCreated) {
+            const smokePushSent = await sendEmployeePush(
+                EMPLOYEE_UID,
+                "Smoke Detected",
+                "Smoke detected in the parking area. Please check immediately."
+            );
+
+            console.log("SMOKE PUSH NOTIFICATION SENT:", smokePushSent);
+        }
 
         console.log("Smoke status updated:", alertStatus);
         console.log("Smoke notification created:", notificationCreated);
