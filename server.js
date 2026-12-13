@@ -431,6 +431,17 @@ app.post(
             // One atomic update. Other Firebase paths are untouched.
             await db.ref().update(updates);
 
+            // SEND SMOKE DETECTED PUSH NOTIFICATION
+            if (notificationCreated) {
+                const smokePushSent = await sendEmployeePush(
+                    EMPLOYEE_UID,
+                    "Smoke Detected",
+                    "WARNING!!! Smoke detected in the parking area."
+                );
+
+                console.log("SMOKE PUSH NOTIFICATION SENT:", smokePushSent);
+            }
+
             // SEND PAYMENT SUCCESS PUSH NOTIFICATION
             const paymentPushSent = await sendEmployeePush(
                 EMPLOYEE_UID,
