@@ -713,8 +713,10 @@ app.post("/gate/check", async (req, res) => {
         const employee = employeeSnapshot.val();
         const today = getMalaysiaDate();
 
-        // Check permit status and expiry date
+        const paymentValid = employee.paymentStatus === "PAID";
+
         const permitValid =
+            paymentValid &&
             employee.permitStatus === "ACTIVE" &&
             typeof employee.expiryDate === "string" &&
             /^\d{4}-\d{2}-\d{2}$/.test(employee.expiryDate) &&
@@ -724,7 +726,9 @@ app.post("/gate/check", async (req, res) => {
             return res.json({
                 success: true,
                 allowed: false,
-                reason: "PERMIT_EXPIRED"
+                reason: !paymentValid
+                    ? "PAYMENT_UNPAID"
+                    : "PERMIT_EXPIRED"
             });
         }
 
