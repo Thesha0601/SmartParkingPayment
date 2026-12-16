@@ -730,6 +730,8 @@ app.post("/gate/check", async (req, res) => {
             /^\d{4}-\d{2}-\d{2}$/.test(employee.expiryDate) &&
             employee.expiryDate >= today;
 
+        console.log("GATE PERMIT VALID:", permitValid);
+
         if (!permitValid) {
             return res.json({
                 success: true,
@@ -739,7 +741,9 @@ app.post("/gate/check", async (req, res) => {
                     : "PERMIT_EXPIRED"
             });
         }
-
+    
+        console.log("GATE ACCESS GRANTED");
+        
         // Permit is valid
         return res.json({
             success: true,
