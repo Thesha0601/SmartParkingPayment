@@ -670,6 +670,8 @@ app.post("/safety/update", async (req, res) => {
 
 app.post("/gate/check", async (req, res) => {
     try {
+        console.log("========== GATE CHECK STARTED ==========");
+        console.log("Received employee UID:", req.body.employeeUID);
         // Verify NodeMCU device secret
         const deviceSecret = process.env.PARKING_DEVICE_SECRET;
         const receivedSecret = req.headers["x-device-secret"];
@@ -712,6 +714,12 @@ app.post("/gate/check", async (req, res) => {
 
         const employee = employeeSnapshot.val();
         const today = getMalaysiaDate();
+
+        console.log("GATE EMPLOYEE FOUND:", employeeSnapshot.exists());
+        console.log("GATE PAYMENT STATUS:", employee.paymentStatus);
+        console.log("GATE PERMIT STATUS:", employee.permitStatus);
+        console.log("GATE EXPIRY DATE:", employee.expiryDate);
+        console.log("GATE TODAY DATE:", today);
 
         const paymentValid = employee.paymentStatus === "PAID";
 
